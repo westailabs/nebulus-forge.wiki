@@ -22,5 +22,17 @@ This usually means the `pipx` bin directory is not in your PATH.
 If Forge fails to initialize git, check your permissions for the target directory.
 *   **Fix**: Ensure you have write access to the folder where you are creating the project.
 
+### Environment "Bad Interpreter" / Path Errors
+If you rename or move your project directory, python will fail with `bad interpreter: no such file or directory` because virtual environments contain hardcoded paths.
+
+**Fix**: Recreate the environment.
+```bash
+rm -rf .venv
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+pip install -e .
+```
+
 ## Support
 If you encounter a bug not listed here, please [open an issue](https://github.com/jlwestsr/The-AI-Native-Project-Scaffolder/issues) on GitHub. provide as much detail as possible, including your OS, Python version, and the exact command you ran.
