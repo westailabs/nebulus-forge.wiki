@@ -4,8 +4,6 @@ This guide covers how to use **Forge** to scaffold new projects, update existing
 
 ## Creating a New Project
 
-The core function of Forge is to create a new AI-native project structure.
-
 ### Basic Usage
 
 To scaffold a project in the current directory:
@@ -18,56 +16,93 @@ To scaffold in a specific directory:
 forge ~/projects/my-new-agent
 ```
 
-### Interactive Mode
+### Choosing a Profile
 
-By default, Forge might ask you questions. You can explicitly trigger the interactive wizard (if not already default) or pass flags to skip it.
+Forge ships with multiple profiles for different project types:
 
 ```bash
-forge . --interactive
+# Use the fullstack profile (default)
+forge my-project --profile fullstack
+
+# Use the web profile
+forge my-project --profile web
+
+# Use the system profile
+forge my-project --profile system
 ```
+
+List available profiles:
+```bash
+forge profiles
+```
+
+### Choosing a Package Manager
+
+```bash
+# Use pip (default)
+forge my-project --manager pip
+
+# Use poetry
+forge my-project --manager poetry
+
+# Use uv
+forge my-project --manager uv
+```
+
+### Interactive Mode
+
+By default, Forge runs an interactive wizard that prompts for project variables (name, author, license, etc.). You can skip it by providing all values via flags.
 
 ## Updating an Existing Project
 
-One of Forge's most powerful features is **Idempotent Updates**. This allows you to "re-forge" an existing project to get the latest standard files (like updated `rules/ai_behavior.md` or new CI/CD workflows) without overwriting your custom work.
+One of Forge's most powerful features is **Safe Updates**. This allows you to re-forge an existing project to get the latest standard files (like updated `rules/ai_behavior.md` or new CI/CD workflows) without overwriting your custom work.
 
 ```bash
-cd ~/projects/my-existing-project
-forge . --update
+forge . --update --profile fullstack
 ```
 
-> [!NOTE]
-> Forge uses a smart update logic. It will check for the existence of standard files. If they are missing, it adds them. If they exist but are "managed" files (like the `rules/` directory), it may prompt you or update them based on the configuration.
+Forge uses a `.forge.lock` file to track managed files with content hashes. During updates:
+- Missing standard files are added
+- Managed files that haven't been customized are updated
+- Files you've modified are left untouched
 
-## Global Configuration
+## Workspace Management
 
-You can configure default behaviors for Forge using a standard config file located at `~/.forge.yaml`.
+Forge can scaffold and manage multi-project workspaces:
 
-### Managing Configuration
-
-View your current configuration (this feature may vary by version, check `forge --help`):
 ```bash
-# Check help for specific config viewing commands
-forge --help
+forge workspace
 ```
-
-Set a default value (e.g., default author name):
-```bash
-forge --config-set author_name="Jane Doe"
-```
-
-### Configuration Options
-
-Common configuration keys include:
-*   `author_name`: Your name, used in `pyproject.toml` and license files.
-*   `default_license`: (e.g., "MIT")
-*   `coc_email`: Email for the Code of Conduct.
 
 ## CLI Reference
 
-| Flag | Description |
+| Command / Flag | Description |
 | :--- | :--- |
-| `path` | (Positional) The target directory for the project. |
-| `--update` | Update an existing project instead of creating a new one. |
-| `--interactive` | Run the guided wizard. |
-| `--config-set KEY=VALUE` | Update global configuration (e.g., author_name). |
-| `--help` | Show the help message and exit. |
+| `forge [TARGET_DIR]` | Scaffold a new project (default: current directory) |
+| `--update`, `-u` | Safe update: add missing files without overwriting custom work |
+| `--profile` | Choose archetype: `fullstack` (default), `web`, or `system` |
+| `--manager` | Choose package manager: `pip` (default), `poetry`, or `uv` |
+| `--config-list` | Display global configuration settings |
+| `--config-set KEY=VALUE` | Set global defaults (e.g., `--config-set author_name="Jane Doe"`) |
+| `forge profiles` | List available profiles |
+| `forge workspace` | Scaffold a workspace |
+| `forge info` | Show project info |
+| `--help` | Show the help message and exit |
+
+## Global Configuration
+
+You can configure default behaviors for Forge using the `--config-set` and `--config-list` commands:
+
+```bash
+# View current configuration
+forge --config-list
+
+# Set defaults
+forge --config-set author_name="Jane Doe"
+forge --config-set default_license="MIT"
+```
+
+Common configuration keys:
+*   `author_name`: Your name, used in `pyproject.toml` and license files.
+*   `default_license`: (e.g., "MIT")
+*   `coc_email`: Email for the Code of Conduct.

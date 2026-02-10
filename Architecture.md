@@ -1,41 +1,94 @@
 # Architecture
 
-**Forge** is built to be modular, extensible, and "AI-Native" from the ground up.
+**Forge v2** uses a **profile-driven pipeline** architecture. Profiles define what gets generated; the pipeline orchestrates how it happens.
 
-## Core Components
+## Core Pipeline
 
-The application logic is separated into distinct modules within `src/project_generator/`:
+The application logic lives in `src/forge/` and follows a clear stage-based flow:
 
-*   **`cli.py`**: The entry point. Handles argument parsing (via `argparse` or `click`) and dispatching commands.
-*   **`engine.py`**: The "brain" of the operation. It orchestrates the file generation process, manages template rendering, and handles file I/O.
-*   **`wizard.py`**: Handles the interactive user interface (TUI), asking questions and gathering inputs when running in interactive mode.
-*   **`config_manager.py`**: Manages global user configuration (persisted in `~/.forge.yaml`).
-*   **`git_ops.py`**: Handles all Git-related operations, such as initializing repositories and creating initial branches (`main`, `develop`).
+```
+Profile (TOML) → Loader → Renderer (Jinja2) → Applier → Disk
+```
+
+### Modules
+
+| Module | Purpose |
+| :--- | :--- |
+| `cli.py` | Typer-based CLI entry point. Commands: `new`, `update`, `info`, `profiles`, `workspace`. |
+| `pipeline.py` | Orchestrates the full flow: load profile → merge inheritance → render → apply → write lock. |
+| `profile_loader.py` | Reads TOML configs (`profile.toml` + `structure.toml`) from `profiles/`. Resolves inheritance chains (child → parent → base). |
+| `renderer.py` | Pure Jinja2 template rendering — no I/O. Returns `RenderedFile` objects in memory. Template lookup walks `template_dirs` child-first for inheritance. |
+| `applier.py` | Writes rendered files to disk with strategies: CREATE, UPDATE, FORCE. Respects lock file state for safe updates. |
+| `models.py` | Pydantic data models for profiles, rendered files, lock entries, and workspace config. |
+| `wizard.py` | Interactive prompts for profile variables (project name, author, license, etc.). |
+| `workspace_wizard.py` | Interactive prompts for workspace configuration. |
+| `workspace.py` | Multi-project workspace scaffolding and management. |
+| `lockfile.py` | `.forge.lock` tracks managed files with content hashes for safe updates. |
+| `config.py` | Global configuration management (persisted in platform-appropriate config directory). |
+
+### Pipeline Flow
+
+```
+1. CLI parses arguments (target dir, profile, flags)
+2. Profile Loader reads TOML config and resolves inheritance
+3. Wizard prompts for any unset variables (interactive mode)
+4. Renderer applies Jinja2 templates with resolved variables
+5. Applier writes files to disk (respecting lock state)
+6. Lock file updated with content hashes
+```
+
+## Profile System
+
+Profiles live in `profiles/` as TOML configs paired with Jinja2 templates:
+
+```text
+profiles/
+├── base/
+│   ├── profile.toml        # Base profile config
+│   ├── structure.toml       # Directory/file structure
+│   └── templates/           # Jinja2 templates
+├── fullstack/
+│   ├── profile.toml        # Inherits from base
+│   ├── structure.toml
+│   └── templates/
+├── web/
+│   └── ...
+└── system/
+    └── ...
+```
+
+Profiles support **inheritance**: a child profile merges with its parent, overriding only what it needs. Template lookup walks child-first, falling back to parent templates.
 
 ## The "AI-Native" Structure
 
-When Forge runs, it produces a specific directory structure designed to help AI agents understand the project context immediately.
+When Forge runs, it produces a directory structure designed to help AI agents understand the project context immediately.
 
-### Key Files
+### Key Generated Files
 
-*   **`CONTEXT.md`**: A high-level description of the project, its goals, and architecture. AI agents read this first to "ground" themselves.
-*   **`rules/ai_behavior.md`**: Operational guardrails. This file tells the AI *how* to behave (e.g., "Always run tests", "No shadow logic").
-*   **`.aider.conf.yml`**: Configuration for Aider, ensuring it automatically loads the context and rules files.
+*   **`CONTEXT.md`**: High-level project description, goals, and architecture. AI agents read this first to "ground" themselves.
+*   **`AI_DIRECTIVES.md`**: Operational directives and coding standards for AI agents.
+*   **`rules/ai_behavior.md`**: Behavioral guardrails (e.g., "Always run tests", "No shadow logic").
+*   **`CLAUDE.md`**: Project context file for Claude Code.
 
-### Directory Layout
+### Generated Directory Layout
 
 ```text
 .
-├── CONTEXT.md
+├── CONTEXT.md              # AI context document
+├── AI_DIRECTIVES.md        # AI operational directives
+├── CLAUDE.md               # Claude Code project context
 ├── rules/
-│   └── ai_behavior.md
+│   └── ai_behavior.md     # AI behavioral guardrails
 ├── docs/
-│   └── feature_template.md  # Standard unit of work
-├── src/                     # Source code
-├── tests/                   # Tests
+│   └── feature_template.md # Standardized feature spec format
+├── src/                    # Source code
+├── tests/                  # Tests
 └── ...
 ```
 
-## Feature Workflow
+## Design Principles
 
-Forge encourages a specific workflow for feature development, which is documented in the generated `docs/feature_template.md`. This standardizes how human-AI teams scope, build, and verify features.
+1. **No Shadow Logic**: The pipeline reads structure from profiles — never hardcode file lists in the pipeline code.
+2. **Discovery-Driven**: Reference projects (`reference_*/`) define the target state. If the template differs from the reference, the template is wrong.
+3. **Separation of Concerns**: Loader loads, renderer renders, applier writes. No stage does another's job.
+4. **Safe by Default**: Lock files prevent overwriting custom work during updates.

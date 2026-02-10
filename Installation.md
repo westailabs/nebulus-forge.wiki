@@ -1,6 +1,6 @@
 # Installation
 
-You can install **The AI Native Project Scaffolder** (Forge) purely for usage, or set it up for local development.
+You can install **Forge** purely for usage, or set it up for local development.
 
 ## Prerequisites
 
@@ -19,7 +19,7 @@ The easiest way to use Forge globally is with `pipx`. This installs it in an iso
 pipx ensurepath
 
 # 2. Install Forge directly from GitHub
-pipx install git+https://github.com/jlwestsr/The-AI-Native-Project-Scaffolder.git
+pipx install git+https://github.com/jlwestsr/nebulus-forge.git
 ```
 
 **Verify installation:**
@@ -29,18 +29,18 @@ forge --help
 
 ## Option 2: Local Development Installation
 
-Use this method if you want to contribute to the codebase or customize the templates extensively.
+Use this method if you want to contribute to the codebase or customize the profiles and templates.
 
 1.  **Clone the repository:**
     ```bash
-    git clone https://github.com/jlwestsr/The-AI-Native-Project-Scaffolder.git
-    cd The-AI-Native-Project-Scaffolder
+    git clone https://github.com/jlwestsr/nebulus-forge.git
+    cd nebulus-forge
     ```
 
 2.  **Create a virtual environment:**
     ```bash
-    python3 -m venv .venv
-    source .venv/bin/activate
+    python3 -m venv venv
+    source venv/bin/activate
     ```
 
 3.  **Install in editable mode:**
@@ -48,10 +48,9 @@ Use this method if you want to contribute to the codebase or customize the templ
     pip install -e .
     ```
 
-4.  **(Optional) Create an alias:**
-    Add this to your shell config (`~/.bashrc` or `~/.zshrc`) for quick access:
+4.  **Install pre-commit hooks:**
     ```bash
-    alias forge="$(pwd)/.venv/bin/forge-project"
+    pre-commit install
     ```
 
 ## Next Steps
